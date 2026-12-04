@@ -12,11 +12,11 @@
 <div class="split">
     <section class="pitch">
         <a class="brand" href="{{ url('/') }}"><strong>Lode</strong><span>Stratum desk</span></a>
-        <div>
+        <div class="pitch-copy">
             <h1>The yard, on one desk.</h1>
             <p>Name each rig, point it at a stratum pool, and keep a record of every pool change: who moved it, when, and from which address.</p>
         </div>
-        <p>@yield('pitch-note', 'A private desk for your own machines.')</p>
+        <p class="pitch-note">@yield('pitch-note', 'A private desk for your own machines.')</p>
     </section>
     <section class="sheet">
         <div class="panel">
