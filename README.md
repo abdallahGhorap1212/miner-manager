@@ -2,15 +2,20 @@
 
 A small Laravel app where a signed-in user registers mining machines and changes the pool URL of their own machines. Accounts use email and password, with optional TOTP two-factor authentication. Profile pictures are re-encoded and stored outside the web root.
 
-Laravel 13, PHP 8.3, [Laravel Fortify](https://laravel.com/docs/fortify) for authentication, SQLite for local development, PHPUnit for tests.
+Laravel 13, PHP 8.3, [Laravel Fortify](https://laravel.com/docs/fortify) for authentication, MySQL for the application database, PHPUnit for tests.
 
 ## Setup
+
+MySQL 8 or MariaDB. Create the database first, then put its name, user, and password in `.env`. `.env.example` expects a database named `miner_manager` on `127.0.0.1`.
+
+```sql
+CREATE DATABASE miner_manager CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
 ```bash
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
 php artisan migrate
 php artisan serve
 ```
@@ -33,7 +38,7 @@ Each rule lives in the pattern that fits it. A form request validates input into
 
 Pool URLs must be `stratum+tcp://` or `stratum+ssl://`, with a hostname or IP and a port from 1 to 65535. Bracketed IPv6 is accepted. The rule is `app/Rules/StratumUrl.php`.
 
-`PATCH /miners/{miner}/pool` is limited to 10 requests per minute per user (`throttle:pool-updates`). Every real change is written, in the same database transaction, to `pool_changes`: user, time, old URL, new URL, and the request IP. The update itself matches the owner and the URL just read, so a second request that lost the race does not write an audit row. Rows cannot be updated or deleted through the model, and database triggers abort `UPDATE` and `DELETE` on `pool_changes` for SQLite, MySQL, and Postgres. A repeated submit of the same URL does not add a row.
+`PATCH /miners/{miner}/pool` is limited to 10 requests per minute per user (`throttle:pool-updates`). Every real change is written, in the same database transaction, to `pool_changes`: user, time, old URL, new URL, and the request IP. The update itself matches the owner and the URL just read, so a second request that lost the race does not write an audit row. Rows cannot be updated or deleted through the model, and MySQL triggers abort `UPDATE` and `DELETE` on `pool_changes`. A repeated submit of the same URL does not add a row.
 
 Another user's miner id returns **404**. The repository is the first read, and it only loads a miner whose `user_id` is the signed-in user, so the response does not confirm that the id exists. `MinerPolicy` still denies view and update when the DTO belongs to someone else, so a later call that skips the owner scope still fails closed. Route binding on `Miner` keeps the same owner scope if a model is resolved directly.
 
@@ -123,7 +128,7 @@ sudo python3 deploy.py --domain miners.example.com --ssl --email you@example.com
 
 `--firewall` denies incoming traffic except OpenSSH and Nginx. Pass it only when SSH is on port 22. Without root, `python3 deploy.py --app-only` prepares the app and leaves the web server alone. `python3 deploy.py --dry-run` prints the commands without running them. The nginx site it writes is `deploy/nginx-site.conf`: the root is `public/`, and only `index.php` is executed.
 
-Install nginx, PHP 8.3 FPM (with `gd`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, and the database extension), and Certbot if you are doing the same steps by hand. Put the app in `/var/www/miner-manager`, with the nginx root set to `public/`. Use MySQL or Postgres in production, not the SQLite file used locally. Copy `.env`, set `APP_ENV=production`, `APP_DEBUG=false`, and a new `APP_KEY`. `chown` the code to the deploy user. Give `www-data` write access only to `storage/` and `bootstrap/cache/`. Mode `640` on `.env`, group `www-data`. Do not run `php artisan storage:link`.
+Install nginx, PHP 8.3 FPM (with `gd`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, and `php8.3-mysql`), and Certbot if you are doing the same steps by hand. Put the app in `/var/www/miner-manager`, with the nginx root set to `public/`. Create the MySQL database and set `DB_CONNECTION=mysql` plus `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env` before migrating. Copy `.env`, set `APP_ENV=production`, `APP_DEBUG=false`, and a new `APP_KEY`. `chown` the code to the deploy user. Give `www-data` write access only to `storage/` and `bootstrap/cache/`. Mode `640` on `.env`, group `www-data`. Do not run `php artisan storage:link`.
 
 ```nginx
 server {
@@ -156,7 +161,7 @@ server {
 
 `location = /index.php` is the only PHP that runs. Certbot can add the certificate and the HTTP to HTTPS redirect. Then `php artisan migrate --force`, `config:cache`, `route:cache`, and `view:cache`.
 
-Open the firewall with ufw: default deny incoming, allow OpenSSH, allow `Nginx Full` (80 and 443). Do not expose MySQL, Postgres, or PHP-FPM.
+Open the firewall with ufw: default deny incoming, allow OpenSSH, allow `Nginx Full` (80 and 443). Do not expose MySQL or PHP-FPM.
 
 Backups must not be readable or deletable by someone who gets a shell on this machine, including root. Do not leave dump files on the web server, and do not put backup credentials there.
 
