@@ -246,27 +246,76 @@ button.danger { background: var(--clay); color: #fff; border: 0; border-radius: 
 .check { display: flex; gap: 8px; align-items: center; font-weight: 500; margin-top: 12px; }
 .check input { width: auto; }
 
+.dock { display: none; }
+
 @media (max-width: 860px) {
-    .shell, .split, .account, .rig, .identity, .form-grid, .stats, .profile-row { grid-template-columns: 1fr; }
+    h1 { font-size: 1.85rem; }
+    .shell, .split, .account, .rig, .identity, .form-grid, .profile-row { grid-template-columns: 1fr; }
     .form-grid .wide { grid-column: auto; }
     .rail {
-        position: static;
+        position: sticky;
+        top: 0;
+        z-index: 2;
         height: auto;
         overflow: visible;
         flex-direction: row;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
-        gap: 10px 12px;
-        padding: 14px 16px;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #3a322c;
     }
-    .rail .brand { display: flex; align-items: baseline; gap: 8px; }
+    body:has(.dock) .rail nav { display: none; }
+    .rail .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
     .rail .brand strong { display: inline; font-size: 1.45rem; }
     .rail .brand span { display: none; }
-    .rail nav { flex-direction: row; flex-wrap: wrap; margin-left: auto; }
-    .rail form { margin-top: 0; }
-    .rail .logout { width: auto; }
-    .pitch { min-height: auto; padding: 28px 20px; }
-    .pitch h1 { font-size: 2.3rem; }
-    .stage-inner { padding: 22px 16px 48px; }
+    .rail nav { flex-direction: row; flex-wrap: wrap; }
+    .rail form { margin: 0 0 0 auto; }
+    .rail .logout { width: auto; min-height: 44px; }
+    .dock {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 3;
+        background: var(--night);
+        border-top: 1px solid #3a322c;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    }
+    .dock a {
+        color: #f3eadf;
+        text-align: center;
+        text-decoration: none;
+        padding: 12px 8px;
+        border-radius: 999px;
+        min-height: 44px;
+    }
+    .dock a.is-current { background: var(--night-2); }
+    body:has(.dock) .stage-inner { padding-bottom: 120px; }
+    .pitch { background: var(--night); min-height: 0; justify-content: flex-start; gap: 0; padding: 18px 20px 12px; }
+    .pitch-copy, .pitch-note { display: none; }
+    .shell, .split { align-content: start; }
+    .stage { min-height: calc(100dvh - 64px); }
+    .split { background: var(--paper); }
+    .sheet { min-height: calc(100dvh - 72px); align-items: stretch; padding: 8px 16px 28px; }
+    .sheet .panel { width: 100%; }
+    .stage-inner { padding: 20px 16px 32px; }
+    .page-head { align-items: stretch; gap: 12px; }
+    .page-head .button, .page-head .quiet { width: 100%; min-height: 48px; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .stat { padding: 12px 10px; border-radius: 14px; }
+    .stat b { font-size: 1.35rem; }
+    .stat span { font-size: .72rem; line-height: 1.25; }
+    .rig .meta { padding-top: 12px; border-top: 1px solid var(--line); }
+    .panel { padding: 16px; }
+    .portrait { margin-inline: auto; }
+    input[type=text], input[type=email], input[type=password], input[type=url] { font-size: 16px; }
+    .stage .primary, .stage a.button, .sheet .primary { width: 100%; min-height: 48px; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions a, .actions button { width: 100%; min-height: 48px; }
+    .swap { grid-template-columns: 1fr; gap: 2px; }
     .recovery { columns: 1; }
 }

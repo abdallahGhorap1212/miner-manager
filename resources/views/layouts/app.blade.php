@@ -35,5 +35,11 @@
         </div>
     </div>
 </div>
+@auth
+    <nav class="dock" aria-label="Sections">
+        <a href="{{ route('miners.index') }}" @class(['is-current' => request()->routeIs('miners.*')])>Fleet</a>
+        <a href="{{ route('profile.show') }}" @class(['is-current' => request()->routeIs('profile.*')])>Account</a>
+    </nav>
+@endauth
 </body>
 </html>
