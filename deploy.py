@@ -34,9 +34,7 @@ PHP_PACKAGES = (
     "php8.3-curl",
     "php8.3-zip",
     "php8.3-bcmath",
-    "php8.3-sqlite3",
     "php8.3-mysql",
-    "php8.3-pgsql",
 )
 
 
@@ -106,11 +104,9 @@ def prepare_env(domain: str | None, ssl: bool, production: bool, dry_run: bool) 
         scheme = "https" if ssl else "http"
         write_env_value(env_path, "APP_URL", f"{scheme}://{domain}")
 
-    if values.get("DB_CONNECTION", "sqlite").strip('"') == "sqlite":
-        database = ROOT / "database" / "database.sqlite"
-        database.parent.mkdir(parents=True, exist_ok=True)
-        database.touch(exist_ok=True)
-        log("DB_CONNECTION is sqlite. Production should use MySQL or Postgres; the existing .env was left as it is.")
+    connection = values.get("DB_CONNECTION", "mysql").strip().strip('"').strip("'")
+    if connection != "mysql":
+        raise SystemExit("Set DB_CONNECTION=mysql and the DB_HOST, DB_DATABASE, DB_USERNAME, and DB_PASSWORD values before deploying.")
 
 
 def prepare_application(dry_run: bool) -> None:
